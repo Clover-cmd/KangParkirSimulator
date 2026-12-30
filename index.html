@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
+<title>Kang Parkir Simulator</title>
+<style id="critical">
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#10181d;color:#f7f3e8;font-family:Arial,sans-serif}
+.hidden,[hidden]{display:none!important}
+#game{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block}
+#boot-error{position:fixed;top:0;right:0;bottom:0;left:0;z-index:999;background:#10181d;color:#fff;padding:24px;font-family:Arial,sans-serif}
+#boot-error h1{font-size:22px;margin:0 0 10px}#boot-error p{line-height:1.5;color:#d8e2e6}#boot-error code{display:block;white-space:pre-wrap;word-break:break-word;background:#1c2a30;border-radius:10px;padding:12px;margin-top:14px;color:#ffd45e}
+</style>
+<link rel="stylesheet" href="/src/style.css"/>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="vignette"></div>
+<div id="speed-lines"></div>
+
+<div id="loading"><img id="loading-art" src="assets/v4/art/loading.jpg" alt=""/><div id="loading-card"><div class="brand-mark">P</div><h2>KANG PARKIR SIMULATOR</h2><p id="loading-text">Menyiapkan lapak dan aset…</p><div id="loading-track"><div id="loading-fill"></div></div><b id="loading-pct">0%</b></div></div>
+<div id="intro" class="hidden" hidden><img id="intro-art" src="assets/v4/art/intro1.jpg" alt=""/><div id="intro-copy"><small>INTRO SHIFT</small><h2 id="intro-title">Pagi di lapak</h2><p id="intro-text">Rompi dipakai, pluit siap. Pelanggan pertama sebentar lagi datang.</p><div><button id="btn-intro-next" class="pause-btn primary">LANJUT</button><button id="btn-intro-skip" class="pause-btn">Lewati</button></div></div></div>
+<div id="gallery" class="hidden" hidden><div id="gallery-panel"><div class="panel-kicker">GALERI LAPAK</div><h2>Galeri Kang Parkir</h2><img id="gallery-art" src="assets/v4/art/gallery1.jpg" alt="Galeri game"/><div id="gallery-thumbs"></div><button id="btn-gallery-close" class="pause-btn primary">TUTUP</button></div></div>
+<!-- HUD -->
+<div id="hud" class="hidden" hidden>
+  <div id="hud-left">
+    <div id="money-pill">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M15 9.2c-.7-.8-1.8-1.2-3-1.2-1.7 0-3 .9-3 2.1 0 2.9 6.2 1.5 6.2 4 0 1.2-1.4 2.1-3.2 2.1-1.3 0-2.5-.5-3.2-1.3"/></svg>
+      <div><small>UANG</small><b id="money">Rp0</b></div>
+    </div>
+    <div id="shift-pill">
+      <div class="shift-head"><span>TARGET SHIFT</span><b id="target">Rp0 / Rp150.000</b></div>
+      <div class="mini-bar"><div id="target-fill"></div></div>
+      <div class="shift-meta"><span id="rep">★★★★★</span><span><b id="served">0</b> dilayani</span></div>
+    </div>
+  </div>
+
+  <div id="world-clock"><span class="wc-day">Hari ke-1</span><b>07:00</b><span class="wc-phase">Pagi</span></div>
+  <div id="hud-right">
+    <div id="minimap-wrap">
+      <canvas id="minimap" width="168" height="168"></canvas>
+      <div id="compass">U</div>
+    </div>
+    <div id="status-stack">
+      <div class="status-chip"><span id="weather-label">Cerah</span></div><div class="status-chip"><span id="clock-label">06:00</span></div><div class="status-chip"><span id="career-label">Anak Lapak</span></div>
+      <div class="status-chip event"><small>EVENT</small><b id="event-timer">10:00</b></div>
+      <button id="btn-pause" aria-label="Jeda"><span></span><span></span></button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="prompt" class="hidden" hidden></div>
+  <div id="floaters"></div>
+
+  <div id="joystick"><div class="joy-ring"></div><div id="joy-knob"><i></i></div></div>
+  <div id="touch-buttons">
+    <button id="btn-whistle" class="touch-btn whistle" aria-label="Pluit">
+      <svg viewBox="0 0 24 24"><path d="M3 10h10l3-3v5.2A5.8 5.8 0 1 1 10.2 18 5.8 5.8 0 0 1 5 13.5L3 12z"/><circle cx="10" cy="14" r="2.2"/><path d="M16 4l1.5-1.5M19 6h2M18 3l1-2"/></svg>
+      <span>PLUIT</span>
+    </button>
+    <button id="btn-run" class="touch-btn run" aria-label="Lari">
+      <svg viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="M13 7l-3 4 3 3 1 6M10 11l-4 2M13 14l4 2 2 4M12 8l4 2 3-1"/></svg>
+      <span>LARI</span>
+    </button>
+    <button id="btn-interact" class="touch-btn tagih" aria-label="Tagih">
+      <svg viewBox="0 0 24 24"><path d="M5 20V9l7-5 7 5v11"/><path d="M9 20v-6h6v6"/><path d="M12 3v3"/></svg>
+      <span>TAGIH</span>
+    </button>
+  </div>
+</div>
+
+<!-- Timing bar -->
+<div id="timing" class="hidden" hidden>
+  <div class="timing-copy">
+    <small id="timing-kicker">MOMEN TAGIH</small>
+    <div id="timing-title">Minta uang parkir!</div>
+    <div id="timing-sub">Tekan TAGIH saat jarum di zona hijau untuk dapat tip</div>
+  </div>
+  <div id="timing-track">
+    <div class="zone red" id="zone-red-l" style="left:0;width:22%"></div>
+    <div class="zone yellow" id="zone-yellow-l" style="left:22%;width:20%"></div>
+    <div class="zone green" id="zone-green" style="left:42%;width:16%"><span>TIP</span></div>
+    <div class="zone yellow" id="zone-yellow-r" style="left:58%;width:20%"></div>
+    <div class="zone red" id="zone-red-r" style="left:78%;width:22%"></div>
+    <div id="timing-needle"><i></i></div>
+  </div>
+  <div id="timing-labels"><span>KABUR</span><span>NORMAL</span><span>SEMPURNA</span><span>NORMAL</span><span>KABUR</span></div>
+</div>
+
+<!-- Menu -->
+<div id="menu">
+  <div id="menu-shade"></div>
+  <header id="menu-top">
+    <div class="brand-mark">P</div>
+    <div><b>KANG PARKIR</b><small>SIMULATOR JALANAN INDONESIA</small></div>
+    <div id="menu-save"></div>
+  </header>
+  <main id="menu-panel">
+    <div id="menu-kicker">OPEN WORLD • HARI BARU MENUNGGU</div>
+    <h1>KANG<br/><span>PARKIR</span><br/>SIMULATOR</h1>
+    <p id="menu-tag">Kota terbuka: 6 lapak, rumahmu sendiri, waktu berjalan pagi sampai malam. Jaga lapak, rebut wilayah, jadi Bos Parkir.</p>
+
+    <section class="menu-block">
+      <div class="menu-section"><span>01</span> PILIH LAPAK</div>
+      <div id="location-grid"></div>
+    </section>
+
+    <section class="menu-block menu-options">
+      <div>
+        <div class="menu-section"><span>02</span> ROMPI</div>
+        <div id="vest-row"></div>
+      </div>
+      <div>
+        <div class="menu-section"><span>03</span> CUACA</div>
+        <div id="weather-row"></div>
+      </div>
+    </section>
+
+    <section class="menu-block graphics-block">
+      <div class="menu-section"><span>04</span> GRAFIS <b id="menu-fps" class="fps-label"></b></div>
+      <div id="graphics-row" class="graphics-row" role="group" aria-label="Pilihan grafis"></div>
+      <div class="menu-section" style="margin-top:10px"><span>05</span> OVERLAY MODEL (WIREFRAME)</div>
+      <div id="overlay-row" class="graphics-row" role="group" aria-label="Overlay model"></div>
+    </section>
+
+    <div class="menu-extra"><button id="btn-intro" class="pause-btn">Intro</button><button id="btn-gallery" class="pause-btn">Galeri</button></div><button id="btn-start"><span>MASUK OPEN WORLD</span><svg viewBox="0 0 24 24"><path d="M5 12h14M14 6l6 6-6 6"/></svg></button>
+    <div id="menu-how">
+      <span><b>Joystick</b> jalan</span><i></i><span><b>Seret</b> kamera</span><i></i>
+      <span><b>!</b> tagih</span><i></i><span><b>Pluit</b> kejar kabur</span>
+    </div>
+  </main>
+  <div id="menu-version">v6.0.0 • WIREFRAME + 10 FITUR BARU</div>
+</div>
+
+<!-- Pause / shop -->
+<div id="pause" class="hidden" hidden>
+  <div class="shop-card">
+    <div class="shop-head">
+      <div class="shop-title"><span class="shop-kicker">LAPAK PARKIR</span><h2>Istirahat &amp; Upgrade</h2>
+      <p id="pause-career">Anak Lapak • Wilayah 50%</p></div>
+      <div class="shop-wallet"><span>Saldo</span><strong id="pause-money">Rp0</strong></div>
+    </div>
+    <div class="shop-tabs" role="tablist">
+      <button class="shop-tab active" data-shop-tab="all">Semua</button>
+      <button class="shop-tab" data-shop-tab="diri">Diri</button>
+      <button class="shop-tab" data-shop-tab="lapak">Lapak</button>
+      <button class="shop-tab" data-shop-tab="karier">Karier</button>
+    </div>
+    <div id="upgrade-list" class="upgrade-grid"></div>
+    <div class="shop-foot">
+      <div class="gfx-row"><span>Grafis</span><div class="seg" id="pause-graphics-row">
+        <button data-gfx="rendah">Rendah</button><button data-gfx="sedang">Sedang</button><button data-gfx="tinggi">Tinggi</button>
+      </div></div>
+      <div class="gfx-row"><span>Overlay Model</span><div class="seg" id="pause-overlay-row"></div></div>
+      <div class="shop-actions">
+        <button id="btn-mute" class="pause-btn">Suara: Nyala</button>
+        <input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume"/>
+        <button id="btn-weather-cycle" class="pause-btn">Ganti Cuaca</button>
+        <button id="btn-test-event" class="pause-btn">Event Acak</button>
+        <button id="btn-systems" class="pause-btn">Cerita &amp; Tim</button>
+        <button id="btn-auto-quality" class="pause-btn">Auto Quality: Nyala</button>
+        <span id="pause-fps"></span>
+        <button id="btn-resume" class="btn primary">Lanjut Shift</button>
+        <button id="btn-quit" class="btn ghost">Akhiri Shift</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="shift-end" class="hidden" hidden><div id="shift-panel">
+    <div class="panel-kicker">LAPORAN LAPAK</div>
+    <h2>Shift Selesai</h2>
+    <div id="shift-summary"></div>
+    <button id="btn-continue" class="pause-btn primary">Lanjut Lembur</button>
+    <button id="btn-shift-menu" class="pause-btn">Menu Utama</button>
+  </div>
+</div>
+
+<div id="decor" class="hidden" hidden>
+  <div id="decor-panel">
+    <div id="decor-head"><h2>Dekor Rumahku</h2><p id="decor-info">Pilih furniture dari katalog.</p></div>
+    <div id="decor-list"></div>
+    <div id="decor-actions">
+      <button id="btn-decor-apply" class="pause-btn primary" style="display:none">Terapkan</button>
+      <button id="btn-decor-rotate" class="pause-btn">Putar</button>
+      <button id="btn-decor-delete" class="pause-btn warn">Jual</button>
+      <button id="btn-decor-close" class="pause-btn primary">Selesai</button>
+    </div>
+  </div>
+</div>
+<div id="choice" class="hidden" hidden>
+  <div id="choice-panel">
+    <div class="panel-kicker">KANG PARKIR SIMULATOR</div>
+    <h2 id="choice-title">Pilihan</h2>
+    <p id="choice-text"></p>
+    <div id="choice-options"></div>
+  </div>
+</div>
+<div id="rotate-hint">Putar HP ke landscape untuk pengalaman terbaik</div>
+<div id="boot-error" hidden><h1>Game gagal dimuat</h1><p>WebView HP kamu tidak berhasil menjalankan Kang Parkir Simulator. Coba perbarui Android System WebView / Chrome, lalu buka lagi game ini.</p><code id="boot-error-detail"></code></div>
+<script>
+(function(){
+  window.__KP_ERRORS=[];
+  function show(msg){
+    var box=document.getElementById('boot-error');
+    var detail=document.getElementById('boot-error-detail');
+    if(box){box.hidden=false;}
+    if(detail){detail.textContent=String(msg||'Kesalahan tidak diketahui');}
+  }
+  window.__KP_SHOW_ERROR=show;
+  window.addEventListener('error',function(e){
+    var msg=(e&&e.message)||'Script error';
+    window.__KP_ERRORS.push(msg);
+    if(!window.__KP_BOOTED) show(msg);
+  });
+  window.addEventListener('unhandledrejection',function(e){
+    var msg='Promise error: '+((e&&e.reason&&e.reason.message)||(e&&e.reason)||'unknown');
+    window.__KP_ERRORS.push(msg);
+    if(!window.__KP_BOOTED) show(msg);
+  });
+  function syncHidden(el){
+    if(!el||!el.classList) return;
+    if(el.classList.contains('hidden')) el.setAttribute('hidden','');
+    else el.removeAttribute('hidden');
+  }
+  ['hud','timing','pause','shift-end','prompt','menu','loading','intro','gallery','decor','choice'].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return; syncHidden(el);
+    if(window.MutationObserver){
+      new MutationObserver(function(){syncHidden(el);}).observe(el,{attributes:true,attributeFilter:['class']});
+    }
+  });
+  setTimeout(function(){
+    if(!window.__KP_BOOTED) show(window.__KP_ERRORS[0]||'Game tidak selesai dimuat dalam 12 detik. WebGL atau JavaScript mungkin tidak tersedia.');
+  },12000);
+})();
+</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

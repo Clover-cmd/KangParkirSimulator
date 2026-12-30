@@ -1,0 +1,56 @@
+name: Release APK
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+      - run: npm ci
+      - name: Build APK
+        run: |
+          chmod +x build-apk.sh
+          ./build-apk.sh
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          APK="kang-parkir-simulator-v${VERSION}.apk"
+          cat > release-notes.md <<EOF
+          ## Kang Parkir Simulator ${GITHUB_REF_NAME}
+
+          Game 3D simulator tukang parkir Indonesia: open world 6 lapak,
+          waktu berjalan + rumah/dekor, wireframe overlay model, valet premium,
+          karcis & QRIS, cuaca ekstrem, kejadian jalanan, bengkel & balapan,
+          bisnis sampingan, perebutan wilayah, pelanggan bercerita, festival,
+          dan Mode Bos Parkir.
+
+          - APK debug-signed untuk sideload (bukan Play Store), Android 7.0+, landscape.
+          - Grafis default Rendah + Auto Quality untuk HP lemah.
+          - Verifikasi unduhan dengan file \`.sha256\` di release ini.
+
+          Dibuat oleh Fikri · TikTok @gtfelaina · GitHub Clover-cmd
+          EOF
+          gh release create "$GITHUB_REF_NAME" "$APK" "$APK.sha256" \
+            --title "Kang Parkir Simulator ${GITHUB_REF_NAME}" \
+            --notes-file release-notes.md \
+          || gh release upload "$GITHUB_REF_NAME" "$APK" "$APK.sha256" --clobber
