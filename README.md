@@ -104,6 +104,5 @@ Untuk main di browser saat mengembangkan: `npm run dev`.
 
 ## Catatan
 
-- APK rilis ditandatangani debug key untuk sideload/testing.
 - Model dan aset bersifat stylized procedural.
 - Lisensi belum ditentukan oleh pembuat; semua hak cipta pada Fikri.
